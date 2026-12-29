@@ -1,0 +1,27 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Unpack and build
+        run: |
+          unzip -q template.zip -d template
+          unzip -q guns200_fabric_1.21.11.zip -d mine
+          cd "$(dirname "$(find template -name gradlew | head -n 1)")"
+          sed -i -e '/splitEnvironmentSourceSets/d' -e '/sourceSets\.client/d' build.gradle
+          rm -rf src
+          cp -r "$GITHUB_WORKSPACE/mine/guns200_fabric/src" .
+          chmod +x gradlew
+          ./gradlew build
+          mkdir "$GITHUB_WORKSPACE/out"
+          cp build/libs/*.jar "$GITHUB_WORKSPACE/out/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guns200
+          path: out/*.jar
